@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="it"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Noi due</title>
+<meta name="theme-color" content="#09090f">
+<style>
+:root{--bg:#09090f;--card:#14121f;--tx:#f3eefe;--mu:#a79fc4;--ac:#a78bfa;--bd:#2a2445;--p:#8b5cf6;--b:#3b82f6;--g:#22c55e;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,Segoe UI,Roboto,sans-serif;padding-bottom:80px}
+header{padding:18px 16px 6px;text-align:center}h1{margin:0;font-size:1.5rem}small,.mu{color:var(--mu)}
+main{max-width:640px;margin:auto;padding:8px 14px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin:10px 0}
+.big{font-size:2.4rem;font-weight:700;background:linear-gradient(90deg,var(--p),var(--b),var(--g));-webkit-background-clip:text;background-clip:text;color:transparent;text-align:center}
+input,textarea,select,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:9px;width:100%;margin:4px 0}
+button{background:linear-gradient(90deg,var(--p),var(--b));color:#fff;border:0;font-weight:600;cursor:pointer}button.g{background:none;color:var(--mu);width:auto;padding:2px 8px;font-weight:400}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{background:none;color:var(--mu);border-radius:0;margin:0;font-size:.68rem;padding:10px 0}nav button.on{color:var(--ac)}
+img.p{width:100%;border-radius:12px;margin-top:8px}a{color:var(--ac)}.row{display:flex;gap:8px}.row>*{flex:1}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.75rem;background:var(--bd)}
+#lock{position:fixed;inset:0;background:var(--bg);z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px}
+</style></head><body>
+<div id="lock"><h1>💞</h1><input id="pin" type="password" inputmode="numeric" placeholder="PIN" style="max-width:200px;text-align:center"><button style="max-width:200px" onclick="unlock()">Entra</button></div>
+<header><h1 id="ttl">💞 Noi due</h1><small id="sub"></small></header>
+<main id="m"></main>
+<nav id="nav"></nav>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S;try{S=JSON.parse(localStorage.getItem('us'))}catch(e){}S=S||{items:{},cfg:{}};S.items=S.items||{};S.cfg=S.cfg||{};
+let tab='home',photo=null,t0;
+const Q=["Qual è il ricordo di noi due che ti fa sorridere di più?","Cosa ti manca di più di me oggi?","Dove vorresti portarmi per il nostro prossimo viaggio?","Qual è stata la prima cosa che hai pensato di me?","Che canzone ti ricorda noi?","Cosa vorresti fare insieme appena ci vediamo?","Qual è una cosa piccola che ti fa sentire amato/a?","Come immagini la nostra casa un giorno?","Qual è la cosa più dolce che ho fatto per te?","Se avessimo un'intera giornata libera, cosa faremmo?","Cosa ti ha fatto ridere oggi?","Qual è il tuo posto preferito dove siamo stati insieme?","Cosa ammiri di più di me?","Qual è un sogno che non hai ancora raccontato a nessuno?","Qual è il nostro film o la nostra serie del cuore?","Cosa ti rende fiero/a di noi?","Qual è il momento in cui hai capito di essere innamorato/a?","Qual è una tradizione tutta nostra che vorresti creare?","Cosa mangeremmo stasera se fossimo insieme?","Cosa vorresti dirmi che non ti ho mai detto?","Qual è la cosa che ti rilassa di più quando sei con me?","Qual è la cosa più pazza che vorresti fare insieme?","Cosa ti ha fatto pensare a me oggi?","Qual è il regalo più bello che hai ricevuto da me?","Come ci vedi tra 5 anni?","Qual è il tuo ricordo preferito di una nostra serata?","Qual è una cosa che hai imparato grazie a me?","Qual è il tuo abbraccio preferito?","Cosa possiamo fare per sentirci più vicini questa settimana?","Cosa ami della nostra distanza Catania–Adrano… e cosa no?"];
+const C=()=>S.cfg, me=()=>C().me||'A', nm=k=>C()[k==='A'?'a':'b']||('Persona '+k), other=()=>me()==='A'?'B':'A';
+const today=()=>new Date().toISOString().slice(0,10);
+const dd=d=>Math.round((new Date(d+'T00:00')-new Date(today()+'T00:00'))/864e5);
+const fmt=t=>new Date(t).toLocaleString('it-IT',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function save(){localStorage.setItem('us',JSON.stringify(S));clearTimeout(t0);t0=setTimeout(sync,600)}
+function put(o,id){id=id||Date.now().toString(36)+Math.random().toString(36).slice(2,5);S.items[id]={...(S.items[id]||{}),id,by:me(),upd:Date.now(),...o};save();render()}
+function del(id){if(confirm('Eliminare?')){S.items[id].del=1;S.items[id].upd=Date.now();save();render()}}
+const list=t=>Object.values(S.items).filter(i=>i.t===t&&!i.del);
+async function sync(){const c=C();if(!c.url||!c.code)return;
+ try{const u=c.url.replace(/\/$/,'')+'/couple/'+encodeURIComponent(c.code)+'.json';
+ const r=(await(await fetch(u)).json())||{};let ch=false;
+ for(const[id,v]of Object.entries(r.items||{}))if(!S.items[id]||v.upd>S.items[id].upd){S.items[id]=v;ch=true}
+ await fetch(u,{method:'PUT',body:JSON.stringify({items:S.items})});
+ localStorage.setItem('us',JSON.stringify(S));$('#sub').textContent='🟢 sincronizzato';
+ if(ch&&!document.activeElement.matches('input,textarea'))render()}catch(e){$('#sub').textContent='🔴 offline'}}
+function pickPhoto(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=im.width*k;cv.height=im.height*k;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);photo=cv.toDataURL('image/jpeg',.7);$('#pv').textContent='📷 foto pronta'};im.src=r.result};r.readAsDataURL(f)}
+const v=id=>$('#'+id).value;
+const by=i=>`<small><span style="color:${i.by==='B'?'var(--g)':'var(--p)'}">●</span> ${esc(nm(i.by))} · ${fmt(i.upd)}</small>`;
+const dl=i=>`<button class="g" onclick="del('${i.id}')">elimina</button>`;
+const TABS=[['home','🏠','Home'],['mom','📸','Momenti'],['mus','🎵','Musica'],['ev','📅','Eventi'],['int','❤️‍🔥','Intimi'],['game','🎮','Giochi'],['set','⚙️','Altro']];
+const V={
+home(){const q=Q[Math.floor(Date.now()/864e5)%Q.length],id='ans_'+today()+'_'+me(),oid='ans_'+today()+'_'+other(),mine=S.items[id],th=S.items[oid],mi=S.items['miss_'+other()],nx=list('ev').filter(e=>dd(e.date)>=0).sort((a,b)=>a.date<b.date?-1:1)[0];
+ return `<div class="c"><div style="text-align:center" class="mu">💜 Insieme da 💚</div><div id="live"></div>${C().since?'':'<small class="mu">Imposta data e ora in ⚙️ Altro</small>'}</div>
+ <div class="c"><div style="text-align:center" class="mu" id="annl">🎉 Anniversario</div><div id="ann"></div></div>
+ ${nx?`<div class="c">📅 <b>${esc(nx.title)}</b><br><span class="mu">${dd(nx.date)===0?'oggi!':'tra '+dd(nx.date)+' giorni'}</span></div>`:''}
+ <div class="c"><button onclick="put({t:'miss'},'miss_'+me())">💜 Mi manchi</button>${mi?`<p class="mu">${esc(nm(other()))} ti ha pensato: ${fmt(mi.upd)}</p>`:''}</div>
+ <div class="c"><small>Domanda del giorno</small><h3>${esc(q)}</h3>
+ <textarea id="a" rows="3" placeholder="La tua risposta…">${esc(mine?.text||'')}</textarea><button onclick="put({t:'ans',text:v('a'),day:today()},'${id}')">Salva risposta</button>
+ <p>${th&&!th.del?(mine?`<b>${esc(nm(other()))}:</b> ${esc(th.text)}`:'💌 Ha già risposto! Rispondi per leggere.'):`<span class="mu">${esc(nm(other()))} non ha ancora risposto.</span>`}</p></div>`},
+mom(){return `<div class="c"><textarea id="x" rows="3" placeholder="Un momento bello da ricordare…"></textarea>
+ <input id="mood" placeholder="Umore / emoji (es. 😍)"><label class="g mu"><input type="file" accept="image/*" onchange="pickPhoto(event)" style="display:none"><span id="pv">📷 Aggiungi foto</span></label>
+ <button onclick="put({t:'mom',text:v('x'),mood:v('mood'),img:photo});photo=null">Aggiungi</button></div>`+
+ list('mom').sort((a,b)=>b.upd-a.upd).map(i=>`<div class="c">${i.mood?esc(i.mood)+' ':''}${esc(i.text)}${i.img?`<img class="p" src="${i.img}">`:''}<br>${by(i)}${dl(i)}</div>`).join('')},
+mus(){return `<div class="c"><input id="ti" placeholder="Titolo – Artista"><input id="ln" placeholder="Link (YouTube/Spotify)"><input id="nt" placeholder="Perché ti fa pensare a noi?">
+ <button onclick="put({t:'mus',title:v('ti'),link:v('ln'),note:v('nt')})">Condividi canzone</button></div>`+
+ list('mus').sort((a,b)=>b.upd-a.upd).map(i=>`<div class="c">🎵 <b>${esc(i.title)}</b> ${i.link?`<a href="${esc(i.link)}" target="_blank" rel="noopener">▶ ascolta</a>`:''}<br>${esc(i.note)}<br>${by(i)}${dl(i)}</div>`).join('')},
+ev(){return `<div class="c"><input id="et" placeholder="Evento (es. Ci vediamo!)"><input id="ed" type="date" value="${today()}"><input id="en" placeholder="Note">
+ <button onclick="put({t:'ev',title:v('et'),date:v('ed'),note:v('en')})">Aggiungi evento</button></div>`+
+ list('ev').sort((a,b)=>a.date<b.date?-1:1).map(i=>{const d=dd(i.date);return `<div class="c">📅 <b>${esc(i.title)}</b> <span class="tag">${d===0?'oggi':d>0?'tra '+d+' gg':Math.abs(d)+' gg fa'}</span><br>${new Date(i.date).toLocaleDateString('it-IT',{dateStyle:'long'})} ${esc(i.note)}<br>${dl(i)}</div>`}).join('')},
+int(){const L=list('int'),mo=L.filter(i=>i.when.slice(0,7)===today().slice(0,7)).length,pr=L.length?Math.round(L.filter(i=>i.prot==='Sì').length/L.length*100):0,n=new Date().toISOString().slice(0,16);
+ return `<div class="c"><div class="row"><div><div class="big">${L.length}</div><div class="mu" style="text-align:center">totali</div></div><div><div class="big">${mo}</div><div class="mu" style="text-align:center">questo mese</div></div><div><div class="big">${pr}%</div><div class="mu" style="text-align:center">protetti</div></div></div></div>
+ <div class="c"><input id="iw" type="datetime-local" value="${n}"><select id="ip"><option>Sì</option><option>No</option></select><small class="mu">Protetto?</small><input id="il" placeholder="Luogo (es. Catania, casa tua…)"><input id="in" placeholder="Nota (facoltativa)">
+ <button onclick="put({t:'int',when:v('iw'),prot:v('ip'),place:v('il'),note:v('in')})">Registra ❤️‍🔥</button></div>`+
+ L.sort((a,b)=>a.when<b.when?1:-1).map(i=>`<div class="c">${fmt(i.when)} <span class="tag">${i.prot==='Sì'?'🛡️ protetto':'⚠️ non protetto'}</span><br>📍 ${esc(i.place)} ${esc(i.note)}<br>${dl(i)}</div>`).join('')},
+set(){const c=C();return `<div class="c"><b>Profilo</b><select id="me"><option value="A" ${me()==='A'?'selected':''}>Io sono la persona 1</option><option value="B" ${me()==='B'?'selected':''}>Io sono la persona 2</option></select>
+ <input id="na" placeholder="Nome persona 1" value="${esc(c.a)}"><input id="nb" placeholder="Nome persona 2" value="${esc(c.b)}">
+ <small class="mu">Data e ora in cui vi siete messi insieme</small><input id="si" type="datetime-local" value="${esc(c.since&&c.since.length===10?c.since+'T00:00':c.since)}"><input id="pn" type="password" inputmode="numeric" placeholder="PIN di blocco (facoltativo)" value="${esc(c.pin)}"></div>
+ <div class="c"><b>Sincronizzazione</b><br><small class="mu">URL Firebase Realtime Database + codice segreto condiviso (uguale su entrambi i dispositivi)</small>
+ <input id="fu" placeholder="https://xxxx-default-rtdb.europe-west1.firebasedatabase.app" value="${esc(c.url)}"><input id="fc" placeholder="Codice segreto lungo (es. gatto-luna-8842-xk)" value="${esc(c.code)}"></div>
+ <button onclick="saveCfg()">Salva impostazioni</button>
+ <button class="g" style="margin-top:12px" onclick="exp()">⬇️ Scarica backup</button>`}};
+
+const parts=ms=>{const t=Math.floor(Math.max(0,ms)/1e3);return[Math.floor(t/86400),Math.floor(t%86400/3600),Math.floor(t%3600/60),t%60]};
+const box=p=>`<div class="row" style="text-align:center">`+['giorni','ore','min','sec'].map((l,i)=>`<div><div class="big" style="font-size:1.9rem">${p[i]}</div><small class="mu">${l}</small></div>`).join('')+`</div>`;
+function tick(){const el=$('#live');if(!el||!C().since)return;const s=new Date(C().since),n=new Date();if(isNaN(s))return;
+ el.innerHTML=box(parts(n-s));
+ let a=new Date(n.getFullYear(),s.getMonth(),s.getDate(),s.getHours(),s.getMinutes());if(a<n)a.setFullYear(n.getFullYear()+1);
+ let m=new Date(n.getFullYear(),n.getMonth(),s.getDate(),s.getHours(),s.getMinutes());if(m<n)m.setMonth(m.getMonth()+1);
+ $('#annl').textContent='🎉 Al '+(a.getFullYear()-s.getFullYear())+'° anniversario';
+ $('#ann').innerHTML=box(parts(a-n))+`<p class="mu" style="text-align:center;margin:8px 0 0">Mesiversario tra ${parts(m-n)[0]} giorni ${parts(m-n)[1]}h</p>`}
+const G={};let gm='ttt',mem=null,tod='';
+V.game=()=>`<div class="row" style="flex-wrap:wrap">${[['ttt','⭕ Tris'],['quiz','🧠 Quiz'],['mem','🃏 Memory'],['tod','🎲 Obbligo/Verità']].map(g=>`<button style="${gm===g[0]?'':'background:var(--card);border:1px solid var(--bd)'}" onclick="gm='${g[0]}';render()">${g[1]}</button>`).join('')}</div>`+G[gm]();
+const wn=b=>{for(const[x,y,z]of[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]])if(b[x]!=='.'&&b[x]===b[y]&&b[y]===b[z])return b[x];return b.includes('.')?'':'D'};
+G.ttt=()=>{const it=S.items.ttt||{board:'.........',turn:'A'},b=it.board,w=wn(b),st=w?(w==='D'?'Pareggio!':'Ha vinto '+nm(w)+' 🎉'):(it.turn===me()?'Tocca a te!':'Tocca a '+nm(it.turn));
+ return `<div class="c" style="text-align:center"><p>${st}</p><small class="mu">Partita a turni: si aggiorna da sola</small><div style="display:grid;grid-template-columns:repeat(3,80px);gap:6px;justify-content:center;margin-top:8px">${[...b].map((c,i)=>`<button style="height:80px;font-size:2rem;background:var(--bg);border:1px solid var(--bd);color:${c==='A'?'var(--p)':'var(--g)'}" onclick="mv(${i})">${c==='.'?'':c==='A'?'✕':'◯'}</button>`).join('')}</div><button style="margin-top:10px" onclick="put({t:'ttt',board:'.........',turn:'A'},'ttt')">Nuova partita</button></div>`};
+function mv(i){const it=S.items.ttt||{board:'.........',turn:'A'},b=it.board;if(wn(b)||b[i]!=='.'||it.turn!==me())return;put({t:'ttt',board:b.slice(0,i)+me()+b.slice(i+1),turn:other()},'ttt')}
+function ansQ(id,k){S.items[id].ans=k;S.items[id].upd=Date.now();save();render()}
+G.quiz=()=>{const L=list('quiz').sort((a,b)=>b.upd-a.upd),mine=L.filter(i=>i.by===me()),her=L.filter(i=>i.by!==me()),done=mine.filter(i=>i.ans!=null),ok=done.filter(i=>i.ans===i.cor).length;
+ return `<div class="c"><b>🧠 Quanto mi conosci?</b><br><small class="mu">Scrivi una domanda su di te con 3 risposte e segna quella giusta. L'altro prova a indovinare.</small><input id="qq" placeholder="Es. Qual è il mio colore preferito?"><input id="o1" placeholder="Risposta 1"><input id="o2" placeholder="Risposta 2"><input id="o3" placeholder="Risposta 3"><select id="oc"><option value="0">Giusta: 1</option><option value="1">Giusta: 2</option><option value="2">Giusta: 3</option></select><button onclick="put({t:'quiz',q:v('qq'),o:[v('o1'),v('o2'),v('o3')],cor:+v('oc')})">Invia domanda</button><p class="mu">Risposte azzeccate dall'altro: ${ok}/${done.length}</p></div>`+
+ her.map(i=>`<div class="c">${by(i)}<br><b>${esc(i.q)}</b>${(i.o||[]).map((o,k)=>`<button style="${i.ans==null?'':k===i.cor?'background:var(--g)':k===i.ans?'background:#ef4444':'background:var(--bd)'}" onclick="${i.ans==null?`ansQ('${i.id}',${k})`:''}">${esc(o)}</button>`).join('')}${i.ans!=null?`<p>${i.ans===i.cor?'✅ Giusto!':'❌ Sbagliato'}</p>`:''}</div>`).join('')+
+ mine.map(i=>`<div class="c">${esc(i.q)}<br><small class="mu">Giusta: ${esc((i.o||[])[i.cor])} · ${i.ans==null?'in attesa':i.ans===i.cor?'indovinata ✅':'sbagliata ❌'}</small>${dl(i)}</div>`).join('')};
+const memInit=()=>{const e=['💜','💙','💚','🖤','🌙','⭐'];return{c:[...e,...e].sort(()=>Math.random()-.5),o:[],f:[],m:0}};
+G.mem=()=>{mem=mem||memInit();return `<div class="c" style="text-align:center"><p>Mosse: ${mem.m} ${mem.f.length===12?'· 🎉 Completato!':''}</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${mem.c.map((c,i)=>{const sh=mem.o.includes(i)||mem.f.includes(i);return `<button style="height:64px;font-size:1.6rem;background:${sh?'var(--card)':'linear-gradient(135deg,var(--p),var(--b))'};border:1px solid var(--bd)" onclick="memTap(${i})">${sh?c:''}</button>`}).join('')}</div><button style="margin-top:10px" onclick="mem=memInit();render()">Rimescola</button></div>`};
+function memTap(i){if(mem.o.length>=2||mem.o.includes(i)||mem.f.includes(i))return;mem.o.push(i);if(mem.o.length===2){mem.m++;const[a,b]=mem.o;if(mem.c[a]===mem.c[b]){mem.f.push(a,b);mem.o=[]}else setTimeout(()=>{mem.o=[];render()},800)}render()}
+const TOD=["Verità: qual è la cosa che ti ha fatto innamorare di me?","Obbligo: mandami un vocale dicendo 3 cose che ami di me.","Verità: qual è il tuo ricordo più imbarazzante con me?","Obbligo: scatta una foto con la tua faccia più buffa e mandamela.","Verità: cosa pensi quando mi vedi arrivare?","Obbligo: canta il ritornello della nostra canzone in un vocale.","Verità: quale cosa di me ti fa ancora emozionare?","Obbligo: scrivimi una poesia di 4 righe su di me.","Verità: qual è la cosa più romantica che vorresti fare con me?","Obbligo: fai una videochiamata e fammi il tuo miglior balletto.","Verità: cosa cambieresti della nostra distanza?","Obbligo: descrivimi il nostro prossimo appuntamento ideale nei dettagli.","Verità: qual è stata la prima impressione che hai avuto di me?","Obbligo: mandami una foto di ciò che stai guardando ora.","Verità: c'è qualcosa che vorresti provare insieme e non hai mai detto?"];
+G.tod=()=>`<div class="c" style="text-align:center"><div style="font-size:1.2rem;min-height:70px;margin-bottom:8px">${esc(tod||'Premi il pulsante 👇')}</div><button onclick="tod=TOD[Math.floor(Math.random()*TOD.length)];render()">🎲 Obbligo o Verità</button></div>`;
+function saveCfg(){S.cfg={me:v('me'),a:v('na'),b:v('nb'),since:v('si'),pin:v('pn'),url:v('fu').trim(),code:v('fc').trim()};save();render();sync();alert('Salvato 💕')}
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='noi-due-backup.json';a.click()}
+function render(){$('#ttl').textContent='💞 '+(C().a&&C().b?C().a+' & '+C().b:'Noi due');
+ $('#nav').innerHTML=TABS.map(t=>`<button class="${tab===t[0]?'on':''}" onclick="tab='${t[0]}';render();scrollTo(0,0)">${t[1]}<br>${t[2]}</button>`).join('');
+ $('#m').innerHTML=V[tab]();tick()}
+function unlock(){if(v('pin')===C().pin){$('#lock').style.display='none'}else{$('#pin').value='';$('#pin').placeholder='PIN errato'}}
+if(C().pin)$('#lock').style.display='flex';
+// PWA: manifest generato al volo
+try{const ic='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#8b5cf6"/><text x="50" y="70" font-size="60" text-anchor="middle">💞</text></svg>');
+const mf={name:'Noi due',short_name:'Noi due',display:'standalone',start_url:location.href,background_color:'#09090f',theme_color:'#09090f',icons:[{src:ic,sizes:'any',type:'image/svg+xml'}]};
+const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));document.head.appendChild(l)}catch(e){}
+render();sync();setInterval(sync,8000);setInterval(tick,1000);
+</script></body></html>
