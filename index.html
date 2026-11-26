@@ -34,8 +34,8 @@ const today=()=>new Date().toISOString().slice(0,10);
 const dd=d=>Math.round((new Date(d+'T00:00')-new Date(today()+'T00:00'))/864e5);
 const fmt=t=>new Date(t).toLocaleString('it-IT',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 function save(){localStorage.setItem('us',JSON.stringify(S));clearTimeout(t0);t0=setTimeout(sync,600)}
-function put(o,id){id=id||Date.now().toString(36)+Math.random().toString(36).slice(2,5);S.items[id]={...(S.items[id]||{}),id,by:me(),upd:Date.now(),...o};save();render()}
-function del(id){if(confirm('Eliminare?')){S.items[id].del=1;S.items[id].upd=Date.now();save();render()}}
+function put(o,id){id=id||Date.now().toString(36)+Math.random().toString(36).slice(2,5);S.items[id]={...(S.items[id]||{}),id,by:me(),upd:Date.now(),...o};save();render();ping(o.t)}
+function del(id){if(confirm('Eliminare?')){S.items[id].del=1;S.items[id].upd=Date.now();save();render();ping('qa')}}
 const list=t=>Object.values(S.items).filter(i=>i.t===t&&!i.del);
 async function sync(){const c=C();if(!c.url||!c.code)return;
  try{const u=c.url.replace(/\/$/,'')+'/couple/'+encodeURIComponent(c.code)+'.json';
@@ -77,7 +77,7 @@ set(){const c=C();return `<div class="c"><b>Profilo</b><select id="me"><option v
  <input id="na" placeholder="Nome persona 1" value="${esc(c.a)}"><input id="nb" placeholder="Nome persona 2" value="${esc(c.b)}">
  <small class="mu">Data e ora in cui vi siete messi insieme</small><input id="si" type="datetime-local" value="${esc(c.since&&c.since.length===10?c.since+'T00:00':c.since)}"><input id="pn" type="password" inputmode="numeric" placeholder="PIN di blocco (facoltativo)" value="${esc(c.pin)}"></div>
  <div class="c"><b>Sincronizzazione</b><br><small class="mu">URL Firebase Realtime Database + codice segreto condiviso (uguale su entrambi i dispositivi)</small>
- <input id="fu" placeholder="https://xxxx-default-rtdb.europe-west1.firebasedatabase.app" value="${esc(c.url)}"><input id="fc" placeholder="Codice segreto lungo (es. gatto-luna-8842-xk)" value="${esc(c.code)}"></div>
+ <input id="fu" placeholder="https://xxxx-default-rtdb.europe-west1.firebasedatabase.app" value="${esc(c.url)}"><input id="fc" placeholder="Codice segreto lungo (es. gatto-luna-8842-xk)" value="${esc(c.code)}"><small class="mu">Notifiche (ntfy): nome canale, uguale per entrambi</small><input id="nt" placeholder="es. noi-due-luna-gatto-8842" value="${esc(c.nt)}"></div>
  <button onclick="saveCfg()">Salva impostazioni</button>
  <button class="g" style="margin-top:12px" onclick="exp()">⬇️ Scarica backup</button>`}};
 
@@ -105,7 +105,9 @@ G.mem=()=>{mem=mem||memInit();return `<div class="c" style="text-align:center"><
 function memTap(i){if(mem.o.length>=2||mem.o.includes(i)||mem.f.includes(i))return;mem.o.push(i);if(mem.o.length===2){mem.m++;const[a,b]=mem.o;if(mem.c[a]===mem.c[b]){mem.f.push(a,b);mem.o=[]}else setTimeout(()=>{mem.o=[];render()},800)}render()}
 const TOD=["Verità: qual è la cosa che ti ha fatto innamorare di me?","Obbligo: mandami un vocale dicendo 3 cose che ami di me.","Verità: qual è il tuo ricordo più imbarazzante con me?","Obbligo: scatta una foto con la tua faccia più buffa e mandamela.","Verità: cosa pensi quando mi vedi arrivare?","Obbligo: canta il ritornello della nostra canzone in un vocale.","Verità: quale cosa di me ti fa ancora emozionare?","Obbligo: scrivimi una poesia di 4 righe su di me.","Verità: qual è la cosa più romantica che vorresti fare con me?","Obbligo: fai una videochiamata e fammi il tuo miglior balletto.","Verità: cosa cambieresti della nostra distanza?","Obbligo: descrivimi il nostro prossimo appuntamento ideale nei dettagli.","Verità: qual è stata la prima impressione che hai avuto di me?","Obbligo: mandami una foto di ciò che stai guardando ora.","Verità: c'è qualcosa che vorresti provare insieme e non hai mai detto?"];
 G.tod=()=>`<div class="c" style="text-align:center"><div style="font-size:1.2rem;min-height:70px;margin-bottom:8px">${esc(tod||'Premi il pulsante 👇')}</div><button onclick="tod=TOD[Math.floor(Math.random()*TOD.length)];render()">🎲 Obbligo o Verità</button></div>`;
-function saveCfg(){S.cfg={me:v('me'),a:v('na'),b:v('nb'),since:v('si'),pin:v('pn'),url:v('fu').trim(),code:v('fc').trim()};save();render();sync();alert('Salvato 💕')}
+const MSG={miss:'💜 ti ha pensato!',ans:'💌 ha risposto alla domanda del giorno',mom:'📸 ha aggiunto un momento',mus:'🎵 ti ha dedicato una canzone',ev:'📅 ha aggiunto un evento',ttt:'⭕ tocca a te al Tris!',quiz:'🧠 ti ha fatto una domanda',qa:'✅ ha risposto al tuo quiz'};
+function ping(t){const c=C();if(!c.nt||!MSG[t])return;fetch('https://ntfy.sh/'+encodeURIComponent(c.nt+'-'+(me()==='A'?'2':'1')),{method:'POST',body:nm(me())+' '+MSG[t]}).catch(()=>{})}
+function saveCfg(){S.cfg={me:v('me'),a:v('na'),b:v('nb'),since:v('si'),pin:v('pn'),url:v('fu').trim(),code:v('fc').trim(),nt:v('nt').trim()};save();render();sync();alert('Salvato 💕')}
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='noi-due-backup.json';a.click()}
 function render(){$('#ttl').textContent='💞 '+(C().a&&C().b?C().a+' & '+C().b:'Noi due');
  $('#nav').innerHTML=TABS.map(t=>`<button class="${tab===t[0]?'on':''}" onclick="tab='${t[0]}';render();scrollTo(0,0)">${t[1]}<br>${t[2]}</button>`).join('');
